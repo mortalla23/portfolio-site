@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./portfolio.css";
-import {
-  CV_URL, CV_NAME, CONTACT, SECTIONS, NAV_LABELS, ROLES, STATS, PILLARS,
-  EXPERIENCES, FEATURED_PROJECTS, OTHER_PROJECTS, SKILL_GROUPS, EDUCATION, ASSETS,
-} from "./data";
+import { CV_URL, CV_NAME, CONTACT, SECTIONS, CONTENT } from "./data";
+import ProjectVisual from "./ProjectVisuals";
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,6 +60,8 @@ function Icon({ name, size = 22 }) {
       return <svg {...common}><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /><path d="m3 17.5 9 5 9-5" opacity=".5" /></svg>;
     case "chip":
       return <svg {...common}><rect x="6" y="6" width="12" height="12" rx="2" /><rect x="9.5" y="9.5" width="5" height="5" rx="1" /><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></svg>;
+    case "code":
+      return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M3 8.5h18M9.5 12.5 7.5 14.5l2 2M14.5 12.5l2 2-2 2" /></svg>;
     case "mail":
       return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>;
     case "linkedin":
@@ -80,10 +80,6 @@ function Icon({ name, size = 22 }) {
       return <svg {...common}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>;
     case "check":
       return <svg {...common}><path d="m5 12 5 5 9-10" /></svg>;
-    case "sun":
-      return <svg {...common}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
-    case "moon":
-      return <svg {...common}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>;
     case "pin":
       return <svg {...common}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>;
     default:
@@ -96,9 +92,9 @@ function Icon({ name, size = 22 }) {
 // ─────────────────────────────────────────────
 
 /** Ajoute .is-in aux éléments [data-reveal] quand ils entrent à l'écran. */
-function useReveal() {
+function useReveal(dep) {
   useEffect(() => {
-    const els = document.querySelectorAll("[data-reveal]");
+    const els = document.querySelectorAll("[data-reveal]:not(.is-in)");
     if (prefersReducedMotion()) { els.forEach((el) => el.classList.add("is-in")); return; }
     const obs = new IntersectionObserver(
       (entries) => entries.forEach((e) => {
@@ -108,37 +104,13 @@ function useReveal() {
     );
     els.forEach((el) => obs.observe(el));
     return () => obs.disconnect();
-  }, []);
-}
-
-function CountUp({ value, suffix = "", duration = 1600 }) {
-  const ref = useRef(null);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (prefersReducedMotion()) { setN(value); return; }
-    let raf;
-    const obs = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      obs.disconnect();
-      const t0 = performance.now();
-      const tick = (now) => {
-        const p = Math.min((now - t0) / duration, 1);
-        setN(Math.round((1 - Math.pow(1 - p, 4)) * value));
-        if (p < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    }, { threshold: 0.6 });
-    obs.observe(el);
-    return () => { obs.disconnect(); cancelAnimationFrame(raf); };
-  }, [value, duration]);
-  return <span ref={ref}>{n}{suffix}</span>;
+  }, [dep]);
 }
 
 function useTypewriter(words) {
   const [text, setText] = useState(words[0]);
   useEffect(() => {
+    setText(words[0]);
     if (prefersReducedMotion()) return;
     let wi = 0, ci = words[0].length, del = true, t;
     const tick = () => {
@@ -170,11 +142,11 @@ const NODES = [
   { id: "api",   label: "REST API",   x: 0.60, y: 0.22 },
   { id: "grpc",  label: "gRPC",       x: 0.84, y: 0.16 },
   { id: "mq",    label: "RabbitMQ",   x: 0.73, y: 0.46 },
-  { id: "alarm", label: "Alarms",     x: 0.93, y: 0.42 },
-  { id: "iot",   label: "LoRaWAN",    x: 0.56, y: 0.66 },
+  { id: "alarm", label: "Docker",     x: 0.93, y: 0.42 },
+  { id: "iot",   label: "Spring Boot",x: 0.56, y: 0.66 },
   { id: "k8s",   label: "Kubernetes", x: 0.82, y: 0.74 },
   { id: "db",    label: "MongoDB",    x: 0.66, y: 0.90 },
-  { id: "can",   label: "CAN bus",    x: 0.96, y: 0.88 },
+  { id: "can",   label: "React",      x: 0.96, y: 0.88 },
 ];
 const EDGES = [
   ["api", "mq"], ["grpc", "mq"], ["mq", "alarm"], ["iot", "mq"], ["mq", "k8s"],
@@ -342,72 +314,41 @@ function HeroCanvas() {
 }
 
 // ─────────────────────────────────────────────
-//  ÉCRAN DE DÉMARRAGE (une fois par session)
-// ─────────────────────────────────────────────
-
-const BOOT_LINES = [
-  "$ docker compose up portfolio",
-  "✔ container  rabbitmq      started",
-  "✔ container  api-gateway   started",
-  "✔ container  mor-talla     healthy",
-];
-
-function Boot({ onDone }) {
-  const [step, setStep] = useState(0);
-  const [leaving, setLeaving] = useState(false);
-  const doneRef = useRef(onDone);
-  doneRef.current = onDone;
-  useEffect(() => {
-    const timers = BOOT_LINES.map((_, i) => setTimeout(() => setStep(i + 1), 180 + i * 230));
-    timers.push(setTimeout(() => setLeaving(true), 180 + BOOT_LINES.length * 230 + 250));
-    timers.push(setTimeout(() => doneRef.current(), 180 + BOOT_LINES.length * 230 + 850));
-    return () => timers.forEach(clearTimeout);
-  }, []);
-  return (
-    <div className={`boot${leaving ? " boot-out" : ""}`} aria-hidden="true">
-      <div className="boot-term">
-        {BOOT_LINES.slice(0, step).map((l, i) => (
-          <div key={i} className={i === 0 ? "boot-cmd" : "boot-ok"}>{l}</div>
-        ))}
-        <span className="boot-caret" />
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────
 //  PAGE
 // ─────────────────────────────────────────────
 
 export default function Portfolio() {
   const [active, setActive] = useState("hero");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isDark, setIsDark] = useState(() => {
-    const saved = typeof localStorage !== "undefined" && localStorage.getItem("theme");
-    return saved ? saved === "dark" : true;
-  });
   const [scrolled, setScrolled] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [booting, setBooting] = useState(() => {
-    if (prefersReducedMotion()) return false;
-    try { return !sessionStorage.getItem("booted"); } catch { return false; }
-  });
   const progressRef = useRef(null);
   const tlRef = useRef(null);
   const glowRef = useRef(null);
-  const role = useTypewriter(ROLES);
+  const [lang, setLang] = useState(() => {
+    try {
+      const saved = localStorage.getItem("lang");
+      if (saved === "fr" || saved === "en") return saved;
+    } catch { /* ignoré */ }
+    const nav = typeof navigator !== "undefined" ? (navigator.language || "fr") : "fr";
+    return nav.toLowerCase().startsWith("fr") ? "fr" : "en";
+  });
+  const c = CONTENT[lang];
+  const ui = c.ui;
+  const role = useTypewriter(c.roles);
 
-  useReveal();
+  useReveal(lang);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-    try { localStorage.setItem("theme", isDark ? "dark" : "light"); } catch { /* ignoré */ }
-  }, [isDark]);
+    document.documentElement.lang = lang;
+    document.title = c.meta.title;
+  }, [lang, c]);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle("is-booting", booting);
-    if (!booting) { try { sessionStorage.setItem("booted", "1"); } catch { /* ignoré */ } }
-  }, [booting]);
+  const toggleLang = () => {
+    const next = lang === "fr" ? "en" : "fr";
+    setLang(next);
+    try { localStorage.setItem("lang", next); } catch { /* ignoré */ }
+  };
 
   // Barre de progression, ombre de la nav, ligne de la timeline
   useEffect(() => {
@@ -476,47 +417,34 @@ export default function Portfolio() {
 
   return (
     <>
-      {booting && <Boot onDone={() => setBooting(false)} />}
-
-      <a className="skip" href="#about">Aller au contenu</a>
+      <a className="skip" href="#about">{ui.skip}</a>
       <div className="noise" aria-hidden="true" />
       <div className="cursor-glow" ref={glowRef} aria-hidden="true" />
       <div className="progress" ref={progressRef} aria-hidden="true" />
 
-      {/* ── Points latéraux ── */}
-      <nav className="side-dots" aria-label="Sections">
-        {SECTIONS.map((s) => (
-          <button key={s} className={`side-dot${active === s ? " on" : ""}`} onClick={() => goto(s)} aria-label={NAV_LABELS[s]}>
-            <span className="side-dot-label">{NAV_LABELS[s]}</span>
-          </button>
-        ))}
-      </nav>
-
       {/* ── Navigation ── */}
       <header className={`topnav${scrolled ? " scrolled" : ""}`}>
         <div className="nav-wrap">
-          <button className="nav-logo" onClick={() => goto("hero")} aria-label="Retour en haut">
+          <button className="nav-logo" onClick={() => goto("hero")} aria-label={ui.backTop}>
             <span className="logo-mark">MT</span>
             <span className="logo-text">mor<em>.</em>talla</span>
           </button>
-          <nav className={`nav-list${menuOpen ? " open" : ""}`} aria-label="Navigation principale">
+          <nav className={`nav-list${menuOpen ? " open" : ""}`} aria-label={ui.mainNav}>
             {SECTIONS.filter((s) => s !== "hero").map((s) => (
               <button key={s} className={`nav-btn${active === s ? " active" : ""}`} onClick={() => goto(s)}>
-                {NAV_LABELS[s]}
+                {c.nav[s]}
               </button>
             ))}
           </nav>
           <div className="nav-actions">
-            <button className="icon-btn" onClick={() => setIsDark((d) => !d)}
-              aria-label={isDark ? "Passer en mode clair" : "Passer en mode sombre"}>
-              <span className={`t-icon${isDark ? " show" : ""}`}><Icon name="moon" size={18} /></span>
-              <span className={`t-icon${!isDark ? " show" : ""}`}><Icon name="sun" size={18} /></span>
+            <button className="icon-btn lang-btn" onClick={toggleLang} aria-label={ui.langLabel}>
+              {ui.lang}
             </button>
             <a className="nav-cv" href={CV_URL} download={CV_NAME}>
               <Icon name="download" size={15} /> CV
             </a>
             <button className={`burger${menuOpen ? " open" : ""}`} onClick={() => setMenuOpen((o) => !o)}
-              aria-label="Menu" aria-expanded={menuOpen}>
+              aria-label={ui.menu} aria-expanded={menuOpen}>
               <span /><span />
             </button>
           </div>
@@ -537,7 +465,7 @@ export default function Portfolio() {
             <div className="hero-copy">
               <div className="hero-chip hero-in" style={{ "--d": "0ms" }}>
                 <span className="pulse-dot" />
-                Ouvert à un CDI · Ingénieur logiciel / Architecte solution junior
+                {ui.chip}
               </div>
 
               <h1 className="hero-name" aria-label={name}>
@@ -552,80 +480,44 @@ export default function Portfolio() {
                 <span className="caret" />
               </div>
 
-              <p className="hero-sub hero-in" style={{ "--d": "800ms" }}>
-                Ingénieur logiciel full stack chez <strong>Schlumberger (SLB)</strong> et en Mastère Spécialisé{" "}
-                <strong>Architecte des Systèmes d'Information</strong> à Télécom Paris. Je conçois des{" "}
-                <strong>systèmes distribués et événementiels</strong> pour l'industrie temps réel.
-              </p>
 
               <div className="hero-ctas hero-in" style={{ "--d": "950ms" }}>
                 <button className="btn btn-primary" onClick={() => goto("projects")} onMouseMove={magnet} onMouseLeave={unmagnet}>
-                  Voir mes projets <Icon name="arrow" size={17} />
+                  {ui.seeProjects} <Icon name="arrow" size={17} />
                 </button>
                 <a className="btn btn-ghost" href={CV_URL} download={CV_NAME} onMouseMove={magnet} onMouseLeave={unmagnet}>
-                  <Icon name="download" size={17} /> Télécharger le CV
+                  <Icon name="download" size={17} /> {ui.downloadCv}
                 </a>
-                <button className="btn btn-link" onClick={() => goto("contact")}>Me contacter</button>
-              </div>
-
-              <div className="hero-stack hero-in" style={{ "--d": "1100ms" }}>
-                {["C#", "Python", "Java", "RabbitMQ", "gRPC", "Docker", "Kubernetes", "React"].map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
+                <button className="btn btn-link" onClick={() => goto("contact")}>{ui.contactMe}</button>
               </div>
             </div>
 
             <div className="hero-photo hero-in" style={{ "--d": "400ms" }}>
               <div className="photo-ring" />
               <div className="photo-frame">
-                <img src="/avatar.jpeg" alt="Portrait de Mor Talla" />
+                <img src="/avatar.webp" alt={ui.portraitAlt} width="800" height="1067" />
               </div>
-              <div className="orbit-badge ob-1"><span className="pulse-dot" /> SLB · Paris</div>
-              <div className="orbit-badge ob-2">Télécom Paris · MS</div>
-              <div className="orbit-badge ob-3">{"{ event-driven }"}</div>
+              <div className="orbit-badge ob-1"><span className="pulse-dot" /> {ui.badges[0]}</div>
+              <div className="orbit-badge ob-2">{ui.badges[1]}</div>
+              <div className="orbit-badge ob-3">{ui.badges[2]}</div>
             </div>
           </div>
 
-          <button className="scroll-hint" onClick={() => goto("about")} aria-label="Défiler vers le profil">
+          <button className="scroll-hint" onClick={() => goto("about")} aria-label={ui.scrollHint}>
             <span className="mouse"><span /></span>
           </button>
         </section>
 
-        {/* ── STATS ── */}
-        <div className="stats-band" data-reveal>
-          <div className="stats-inner">
-            {STATS.map((s) => (
-              <div className="stat" key={s.label}>
-                <div className="stat-val"><CountUp value={s.value} suffix={s.suffix} /></div>
-                <div className="stat-lbl">{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* ── PROFIL ── */}
         <section id="about" className="wrap">
-          <SectionHead n="01" label="Profil" title="Du code aux architectures qui le portent." />
+          <SectionHead h={c.heads.about} />
           <div className="about-grid">
             <div className="about-text" data-reveal>
-              <p>
-                Ingénieur diplômé de l'<strong>ESIGELEC</strong>, je travaille chez <strong>SLB</strong> sur la
-                supervision temps réel d'outils industriels : pipelines d'alarmes en C# et Python, microservices
-                qui communiquent via <strong>RabbitMQ</strong> et <strong>gRPC</strong>, services conteneurisés et testés.
-              </p>
-              <p>
-                En parallèle, mon Mastère Spécialisé à <strong>Télécom Paris</strong> me donne la vue d'ensemble :
-                urbanisation SI, TOGAF, ArchiMate, gouvernance et cloud. Je fais le lien entre le terrain technique et les
-                décisions d'architecture, et je documente ces décisions en <strong>ADR</strong>.
-              </p>
-              <p>
-                Je recherche un <strong>CDI</strong> d'<strong>ingénieur logiciel</strong> ou d'<strong>architecte solution junior</strong>,
-                idéalement sur des systèmes distribués, industriels ou IoT.
-              </p>
+              {c.about.map((t, i) => <p key={i}><Rich text={t} /></p>)}
               <div className="chips">
-                <span className="chip"><Icon name="pin" size={15} /> Paris, France</span>
-                {ASSETS.map((a) => (
-                  <span className="chip" key={a.label}><b>{a.label}</b>{a.value}</span>
+                <span className="chip"><Icon name="pin" size={15} /> {c.location}</span>
+                {c.assets.map((a, i) => (
+                  <span className="chip" key={i}><b>{a.label}</b>{a.value}</span>
                 ))}
               </div>
             </div>
@@ -638,16 +530,14 @@ export default function Portfolio() {
               <pre className="term-body">
 <span className="c-mute"># profile.yaml</span>{"\n"}
 <span className="c-key">name</span>: <span className="c-str">Mor Talla</span>{"\n"}
-<span className="c-key">role</span>: <span className="c-str">Ingénieur Logiciel Full Stack</span>{"\n"}
-<span className="c-key">company</span>: <span className="c-str">Schlumberger (SLB)</span>{"\n"}
-<span className="c-key">education</span>:{"\n"}
-{"  "}- <span className="c-str">MS Architecte SI · Télécom Paris</span>{"\n"}
-{"  "}- <span className="c-str">Ingénieur · ESIGELEC</span>{"\n"}
-<span className="c-key">focus</span>: [<span className="c-str">backend</span>, <span className="c-str">event-driven</span>, <span className="c-str">iot</span>, <span className="c-str">archi</span>]{"\n"}
-<span className="c-key">messaging</span>: <span className="c-str">RabbitMQ · gRPC · REST</span>{"\n"}
-<span className="c-key">deploy</span>: <span className="c-str">Docker · Kubernetes</span>{"\n"}
-<span className="c-key">looking_for</span>: <span className="c-ok">CDI</span>{"\n"}
-<span className="c-key">status</span>: <span className="c-ok">available</span> <span className="term-caret" />
+{c.terminal.map(([k, v, ok], i) => (
+  <span key={k}>
+    <span className="c-key">{k}</span>:{Array.isArray(v)
+      ? v.map((x) => <span key={x}>{"\n"}{"  "}- <span className="c-str">{x}</span></span>)
+      : <> <span className={ok ? "c-ok" : "c-str"}>{v}</span></>}
+    {i === c.terminal.length - 1 ? <> <span className="term-caret" /></> : "\n"}
+  </span>
+))}
               </pre>
             </div>
           </div>
@@ -655,15 +545,14 @@ export default function Portfolio() {
 
         {/* ── EXPERTISE ── */}
         <section id="expertise" className="wrap">
-          <SectionHead n="02" label="Expertise" title="Trois terrains où j'apporte de la valeur." />
+          <SectionHead h={c.heads.expertise} />
           <div className="pillars">
-            {PILLARS.map((p, i) => (
+            {c.pillars.map((p, i) => (
               <article className="pillar spot" key={p.id} data-reveal style={{ "--d": `${i * 110}ms`, "--a": p.accent }}
                 onMouseMove={spotlight}>
                 <div className="pillar-icon"><Icon name={p.icon} size={24} /></div>
                 <h3>{p.title}</h3>
                 <p>{p.text}</p>
-                <div className="tags">{p.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
               </article>
             ))}
           </div>
@@ -671,25 +560,28 @@ export default function Portfolio() {
 
         {/* ── EXPÉRIENCES ── */}
         <section id="experience" className="wrap">
-          <SectionHead n="03" label="Expériences" title="Parcours professionnel." />
+          <SectionHead h={c.heads.experience} />
           <div className="tl" ref={tlRef}>
             <div className="tl-line" aria-hidden="true"><div className="tl-line-fill" /></div>
-            {EXPERIENCES.map((exp, i) => (
+            {c.experiences.map((exp, i) => (
               <article className="tl-row" key={i} data-reveal style={{ "--d": "0ms" }}>
-                <div className={`tl-dot${exp.current ? " now" : ""}`} aria-hidden="true" />
+                <div className="tl-dot" aria-hidden="true" />
                 <div className="tl-meta">
                   <span className="tl-period">{exp.period}</span>
                   <span className="tl-loc"><Icon name="pin" size={13} /> {exp.location}</span>
-                  {exp.current && <span className="tl-now"><span className="pulse-dot" /> Poste actuel</span>}
                 </div>
                 <div className="tl-card spot" onMouseMove={spotlight}>
                   <div className="tl-company">{exp.company}</div>
-                  <h3 className="tl-role">{exp.role}</h3>
-                  <p className="tl-summary">{exp.summary}</p>
-                  <ul className="bullets">
-                    {exp.tasks.map((t, j) => <li key={j}><Rich text={t} /></li>)}
-                  </ul>
-                  <div className="tags">{exp.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+                  {exp.roles.map((r, j) => (
+                    <div className="tl-role-block" key={j}>
+                      <h3 className="tl-role">{r.role}</h3>
+                      {r.period && <div className="tl-role-period">{r.period}</div>}
+                      <ul className="bullets">
+                        {r.tasks.map((t, k) => <li key={k}><Rich text={t} /></li>)}
+                      </ul>
+                      <div className="tags">{r.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
+                    </div>
+                  ))}
                 </div>
               </article>
             ))}
@@ -698,14 +590,20 @@ export default function Portfolio() {
 
         {/* ── PROJETS ── */}
         <section id="projects" className="wrap">
-          <SectionHead n="04" label="Projets" title="Réalisations sélectionnées." />
+          <SectionHead h={c.heads.projects} />
+          {[
+            [ui.recentTitle, c.recentProjects, ui.visitSite, 0],
+            [ui.academicTitle, c.featuredProjects, ui.seePrototype, c.recentProjects.length],
+          ].map(([heading, list, linkLabel, offset], gi) => (
+          <div className="proj-group" key={gi}>
+          <h3 className="sub-head" data-reveal>{heading}</h3>
           <div className="featured">
-            {FEATURED_PROJECTS.map((p, i) => (
-              <article className={`feat${i % 2 ? " rev" : ""}`} key={p.title} data-reveal style={{ "--a": p.accent }}>
+            {list.map((p, i) => (
+              <article className={`feat${i % 2 ? " rev" : ""}`} key={i} data-reveal style={{ "--a": p.accent }}>
                 <div className="feat-media" onMouseMove={tilt} onMouseLeave={untilt}>
-                  <img src={p.image} alt="" loading="lazy" />
+                  {p.visual ? <ProjectVisual kind={p.visual} lang={lang} /> : <img src={p.image} alt="" loading="lazy" />}
                   <div className="feat-media-shade" />
-                  <span className="feat-index">0{i + 1}</span>
+                  <span className="feat-index">{String(offset + i + 1).padStart(2, "0")}</span>
                 </div>
                 <div className="feat-body">
                   <div className="feat-type">{p.type} <span>·</span> {p.role}</div>
@@ -716,22 +614,24 @@ export default function Portfolio() {
                   <div className="tags">{p.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
                   {p.link && (
                     <a className="feat-link" href={p.link} target="_blank" rel="noreferrer">
-                      Voir le prototype <Icon name="external" size={15} />
+                      {linkLabel} <Icon name="external" size={15} />
                     </a>
                   )}
                 </div>
               </article>
             ))}
           </div>
+          </div>
+          ))}
 
-          <h3 className="sub-head" data-reveal>Autres projets</h3>
+          <h3 className="sub-head" data-reveal>{ui.otherProjects}</h3>
           <div className="mini-grid">
-            {OTHER_PROJECTS.map((p, i) => (
-              <article className="mini spot" key={p.title} data-reveal style={{ "--d": `${i * 90}ms`, "--a": p.accent }}
+            {c.otherProjects.map((p, i) => (
+              <article className="mini spot" key={i} data-reveal style={{ "--d": `${i * 90}ms`, "--a": p.accent }}
                 onMouseMove={spotlight}>
                 <div className="mini-top">
                   <span className="mini-type">{p.type}</span>
-                  {p.inProgress && <span className="wip">En cours</span>}
+                  {p.inProgress && <span className="wip">{ui.inProgress}</span>}
                 </div>
                 <h4>{p.title}</h4>
                 <p>{p.text}</p>
@@ -743,24 +643,12 @@ export default function Portfolio() {
 
         {/* ── STACK ── */}
         <section id="skills" className="wrap">
-          <SectionHead n="05" label="Stack" title="Les outils de mon quotidien." />
-          <div className="marquees" data-reveal aria-hidden="true">
-            {[0, 1].map((row) => {
-              const items = SKILL_GROUPS.flatMap((g) => g.items).filter((_, i) => i % 2 === row);
-              return (
-                <div className={`marquee${row ? " rev" : ""}`} key={row}>
-                  <div className="marquee-track">
-                    {[...items, ...items].map((s, i) => <span key={i}>{s}</span>)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <SectionHead h={c.heads.skills} />
           <div className="skill-grid">
-            {SKILL_GROUPS.map((g, i) => (
-              <div className="skill-card spot" key={g.name} data-reveal style={{ "--d": `${i * 80}ms`, "--a": g.color }}
+            {c.skillGroups.map((g, i) => (
+              <div className="skill-card spot" key={i} data-reveal style={{ "--d": `${i * 80}ms`, "--a": g.color }}
                 onMouseMove={spotlight}>
-                <div className="skill-head"><span className="skill-dot" />{g.name}<span className="skill-count">{g.items.length}</span></div>
+                <div className="skill-head"><span className="skill-dot" />{g.name}</div>
                 <div className="tags">{g.items.map((s) => <span className="tag" key={s}>{s}</span>)}</div>
               </div>
             ))}
@@ -769,10 +657,10 @@ export default function Portfolio() {
 
         {/* ── FORMATION ── */}
         <section id="education" className="wrap">
-          <SectionHead n="06" label="Formation" title="Double culture : ingénierie et architecture SI." />
+          <SectionHead h={c.heads.education} />
           <div className="edu-grid">
-            {EDUCATION.map((e, i) => (
-              <article className="edu spot" key={e.school} data-reveal style={{ "--d": `${i * 120}ms`, "--a": e.accent }}
+            {c.education.map((e, i) => (
+              <article className="edu spot" key={i} data-reveal style={{ "--d": `${i * 120}ms`, "--a": e.accent }}
                 onMouseMove={spotlight}>
                 <div className="edu-top">
                   <div className="edu-logo">{e.logo}</div>
@@ -792,25 +680,22 @@ export default function Portfolio() {
         {/* ── CONTACT ── */}
         <section id="contact" className="wrap">
           <div className="contact" data-reveal onMouseMove={spotlight}>
-            <span className="sec-label">07 · Contact</span>
+            <span className="sec-label">{c.heads.contact[0]} · {c.heads.contact[1]}</span>
             <h2 className="contact-title">
-              Construisons des systèmes <span className="grad">qui tiennent la charge.</span>
+              {c.contactTitle[0]} <span className="grad">{c.contactTitle[1]}</span>
             </h2>
-            <p className="contact-sub">
-              Disponible pour un CDI d'ingénieur logiciel ou d'architecte solution junior.
-              Je réponds rapidement.
-            </p>
+            <p className="contact-sub">{ui.contactSub}</p>
             <div className="contact-mail">
               <a href={`mailto:${CONTACT.email}`} className="mail-big">{CONTACT.email}</a>
-              <button className="copy-btn" onClick={copyEmail} aria-label="Copier l'adresse e-mail">
-                <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? "Copié" : "Copier"}
+              <button className="copy-btn" onClick={copyEmail} aria-label={ui.copyLabel}>
+                <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? ui.copied : ui.copy}
               </button>
             </div>
             <div className="contact-links">
               <a className="c-link" href={CONTACT.linkedin} target="_blank" rel="noreferrer"><Icon name="linkedin" size={18} /> LinkedIn</a>
               <a className="c-link" href={CONTACT.github} target="_blank" rel="noreferrer"><Icon name="github" size={18} /> GitHub</a>
               <a className="c-link" href={`tel:${CONTACT.phone}`}><Icon name="phone" size={18} /> {CONTACT.phoneLabel}</a>
-              <a className="c-link strong" href={CV_URL} download={CV_NAME}><Icon name="download" size={18} /> CV (PDF)</a>
+              <a className="c-link strong" href={CV_URL} download={CV_NAME}><Icon name="download" size={18} /> {ui.cvPdf}</a>
             </div>
           </div>
         </section>
@@ -818,14 +703,14 @@ export default function Portfolio() {
 
       <footer className="footer">
         <span>© {new Date().getFullYear()} <b>Mor Talla</b></span>
-        <span className="footer-mid">Ingénieur Logiciel Full Stack · Paris</span>
-        <button className="footer-top" onClick={() => goto("hero")}>Retour en haut ↑</button>
+        <span className="footer-mid">{ui.footer}</span>
+        <button className="footer-top" onClick={() => goto("hero")}>{ui.backTopBtn}</button>
       </footer>
     </>
   );
 }
 
-function SectionHead({ n, label, title }) {
+function SectionHead({ h: [n, label, title] }) {
   return (
     <div className="sec-head" data-reveal>
       <span className="sec-label">{n} · {label}</span>
