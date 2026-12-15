@@ -666,12 +666,19 @@ export default function Portfolio() {
                   <div className="edu-logo">{e.logo}</div>
                   <span className="edu-period">{e.period}</span>
                 </div>
-                <div className="edu-school">{e.school}</div>
+                <div className="edu-school">
+                  {e.link ? <a href={e.link} target="_blank" rel="noreferrer">{e.school}</a> : e.school}
+                </div>
                 <div className="edu-degree">{e.degree}</div>
                 <div className="edu-spec">{e.specialty}</div>
                 <ul className="bullets">
                   {e.items.map((t, j) => <li key={j}><Rich text={t} /></li>)}
                 </ul>
+                {e.link && (
+                  <a className="edu-link" href={e.link} target="_blank" rel="noreferrer">
+                    {ui.seeProgram} <Icon name="external" size={14} />
+                  </a>
+                )}
               </article>
             ))}
           </div>

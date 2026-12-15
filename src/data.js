@@ -44,6 +44,7 @@ const fr = {
     copied: "Copié",
     copyLabel: "Copier l'adresse e-mail",
     cvPdf: "CV (PDF)",
+    seeProgram: "Voir le programme",
     footer: "Ingénieur Logiciel Full Stack · Paris",
     backTopBtn: "Retour en haut ↑",
   },
@@ -69,7 +70,7 @@ const fr = {
   terminal: [
     ["role", "Ingénieur Logiciel Full Stack"],
     ["last_company", "Schlumberger (SLB) · 2025–2026"],
-    ["education", ["MS Architecte SI · Télécom Paris", "Ingénieur · ESIGELEC"]],
+    ["education", ["MS Architecte Digital d'Entreprise · Télécom Paris", "Ingénieur · ESIGELEC"]],
     ["focus", "[backend, event-driven, iot, archi]"],
     ["messaging", "RabbitMQ · gRPC · REST"],
     ["deploy", "Docker · Kubernetes"],
@@ -267,9 +268,10 @@ const fr = {
       period: "Oct. 2025 — Nov. 2026",
       school: "Télécom Paris",
       degree: "Mastère Spécialisé",
-      specialty: "Architecte des Systèmes d'Information",
+      specialty: "Architecte Digital d'Entreprise",
       accent: "#6366f1",
       logo: "TP",
+      link: "https://www.telecom-paris.fr/wp-content-EvDsK19/uploads/2023/12/mastere-specialise-architecte-digital-entreprise.pdf",
       items: [
         "Architecture d'entreprise & urbanisation du SI, design de solutions *as a Service*, gouvernance SI",
         "Cloud, virtualisation réseau, cybersécurité, Big Data & IA, IoT",
@@ -282,6 +284,7 @@ const fr = {
       specialty: "Ingénierie des Services du Numérique",
       accent: "#06b6d4",
       logo: "ES",
+      link: "https://www.esigelec.fr/fr/ingenierie-des-services-du-numerique",
       items: [
         "Conception et développement d'applications desktop, web et mobiles centrées utilisateur",
         "Sécurité des applications et automatisation du déploiement (CI/CD)",
@@ -317,6 +320,7 @@ const en = {
     copied: "Copied",
     copyLabel: "Copy email address",
     cvPdf: "Resume (PDF, French)",
+    seeProgram: "View the programme",
     footer: "Full Stack Software Engineer · Paris",
     backTopBtn: "Back to top ↑",
   },
@@ -342,7 +346,7 @@ const en = {
   terminal: [
     ["role", "Full Stack Software Engineer"],
     ["last_company", "Schlumberger (SLB) · 2025–2026"],
-    ["education", ["MS IS Architect · Télécom Paris", "MSc Engineering · ESIGELEC"]],
+    ["education", ["MS Digital Enterprise Architect · Télécom Paris", "MSc Engineering · ESIGELEC"]],
     ["focus", "[backend, event-driven, iot, archi]"],
     ["messaging", "RabbitMQ · gRPC · REST"],
     ["deploy", "Docker · Kubernetes"],
@@ -540,9 +544,10 @@ const en = {
       period: "Oct 2025 — Nov 2026",
       school: "Télécom Paris",
       degree: "Specialised Master's",
-      specialty: "Information Systems Architect",
+      specialty: "Digital Enterprise Architect",
       accent: "#6366f1",
       logo: "TP",
+      link: "https://www.telecom-paris.fr/wp-content-EvDsK19/uploads/2023/12/mastere-specialise-architecte-digital-entreprise.pdf",
       items: [
         "Enterprise architecture & IS urbanisation, *as-a-Service* solution design, IT governance",
         "Cloud, network virtualisation, cybersecurity, Big Data & AI, IoT",
@@ -555,6 +560,7 @@ const en = {
       specialty: "Digital Services Engineering",
       accent: "#06b6d4",
       logo: "ES",
+      link: "https://www.esigelec.fr/fr/ingenierie-des-services-du-numerique",
       items: [
         "Design and development of user-centred desktop, web and mobile applications",
         "Application security and deployment automation (CI/CD)",
