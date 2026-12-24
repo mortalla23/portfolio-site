@@ -43,7 +43,7 @@ function Frame({ title, children, id }) {
 }
 
 /** Messagerie : interface de chat, chiffrement et 2FA */
-function MessagingVisual({ lang }) {
+export default function MessagingVisual({ lang }) {
   const t = T[lang];
   const lock = (x, y, c) => (
     <g transform={`translate(${x} ${y})`} fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round">
@@ -117,9 +117,4 @@ function MessagingVisual({ lang }) {
       <path d="M728 438 h11 m-4 -4 l4 4 l-4 4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
     </Frame>
   );
-}
-
-export default function ProjectVisual({ kind, lang }) {
-  if (kind === "messaging") return <MessagingVisual lang={lang} />;
-  return null;
 }

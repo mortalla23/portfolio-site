@@ -1,370 +1,62 @@
 import { useEffect, useRef, useState } from "react";
-import "./portfolio.css";
-import { CV_URL, CV_NAME, CONTACT, SECTIONS, CONTENT } from "./data";
-import ProjectVisual from "./ProjectVisuals";
+import "./styles/portfolio.css";
+import { SECTIONS } from "./content/contact";
+import { CONTENT } from "./content/site-content";
+import { useReveal } from "./hooks/useReveal";
+import { prefersReducedMotion } from "./ui/reduced-motion";
+import SiteNav from "./sections/SiteNav";
+import HeroSection from "./sections/HeroSection";
+import AboutSection from "./sections/AboutSection";
+import ExpertiseSection from "./sections/ExpertiseSection";
+import ExperienceSection from "./sections/ExperienceSection";
+import ProjectsSection from "./sections/ProjectsSection";
+import SkillsSection from "./sections/SkillsSection";
+import EducationSection from "./sections/EducationSection";
+import ContactSection from "./sections/ContactSection";
+import SiteFooter from "./sections/SiteFooter";
 
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// ─────────────────────────────────────────────
-//  PETITS UTILITAIRES
-// ─────────────────────────────────────────────
-
-/** Rend le texte avec **gras** et *italique*. */
-function Rich({ text }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
-  return parts.map((p, i) => {
-    if (p.startsWith("**")) return <strong key={i}>{p.slice(2, -2)}</strong>;
-    if (p.startsWith("*")) return <em key={i}>{p.slice(1, -1)}</em>;
-    return p;
-  });
+/** Langue enregistrée, sinon celle du navigateur (français par défaut). */
+function readInitialLang() {
+  try {
+    const saved = localStorage.getItem("lang");
+    if (saved === "fr" || saved === "en") return saved;
+  } catch { /* stockage indisponible */ }
+  const browserLang = typeof navigator !== "undefined" ? (navigator.language || "fr") : "fr";
+  return browserLang.toLowerCase().startsWith("fr") ? "fr" : "en";
 }
 
-/** Met à jour --mx/--my sur l'élément survolé (effet « spotlight »). */
-const spotlight = (e) => {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  el.style.setProperty("--my", `${e.clientY - r.top}px`);
-};
-
-/** Bouton « magnétique » qui suit légèrement le curseur. */
-const magnet = (e) => {
-  if (prefersReducedMotion()) return;
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  const x = (e.clientX - r.left - r.width / 2) * 0.22;
-  const y = (e.clientY - r.top - r.height / 2) * 0.32;
-  el.style.transform = `translate(${x}px, ${y}px)`;
-};
-const unmagnet = (e) => { e.currentTarget.style.transform = ""; };
-
-/** Inclinaison 3D légère d'une carte. */
-const tilt = (e) => {
-  spotlight(e);
-  if (prefersReducedMotion()) return;
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  const rx = ((e.clientY - r.top) / r.height - 0.5) * -6;
-  const ry = ((e.clientX - r.left) / r.width - 0.5) * 6;
-  el.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
-};
-const untilt = (e) => { e.currentTarget.style.transform = ""; };
-
-function Icon({ name, size = 22 }) {
-  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
-  switch (name) {
-    case "flow":
-      return <svg {...common}><circle cx="5" cy="6" r="2.5" /><circle cx="19" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6" /></svg>;
-    case "layers":
-      return <svg {...common}><path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" /><path d="m3 17.5 9 5 9-5" opacity=".5" /></svg>;
-    case "chip":
-      return <svg {...common}><rect x="6" y="6" width="12" height="12" rx="2" /><rect x="9.5" y="9.5" width="5" height="5" rx="1" /><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></svg>;
-    case "code":
-      return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M3 8.5h18M9.5 12.5 7.5 14.5l2 2M14.5 12.5l2 2-2 2" /></svg>;
-    case "mail":
-      return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>;
-    case "linkedin":
-      return <svg {...common}><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" /></svg>;
-    case "github":
-      return <svg {...common}><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.7 11.7 0 0 0-6.2 0C6.6 2.8 5.6 3.1 5.6 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.2 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></svg>;
-    case "phone":
-      return <svg {...common}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>;
-    case "download":
-      return <svg {...common}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>;
-    case "arrow":
-      return <svg {...common}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
-    case "external":
-      return <svg {...common}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>;
-    case "copy":
-      return <svg {...common}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>;
-    case "check":
-      return <svg {...common}><path d="m5 12 5 5 9-10" /></svg>;
-    case "pin":
-      return <svg {...common}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>;
-    default:
-      return null;
-  }
-}
-
-// ─────────────────────────────────────────────
-//  HOOKS
-// ─────────────────────────────────────────────
-
-/** Ajoute .is-in aux éléments [data-reveal] quand ils entrent à l'écran. */
-function useReveal(dep) {
-  useEffect(() => {
-    const els = document.querySelectorAll("[data-reveal]:not(.is-in)");
-    if (prefersReducedMotion()) { els.forEach((el) => el.classList.add("is-in")); return; }
-    const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add("is-in"); obs.unobserve(e.target); }
-      }),
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  }, [dep]);
-}
-
-function useTypewriter(words) {
-  const [text, setText] = useState(words[0]);
-  useEffect(() => {
-    setText(words[0]);
-    if (prefersReducedMotion()) return;
-    let wi = 0, ci = words[0].length, del = true, t;
-    const tick = () => {
-      const w = words[wi];
-      if (del) {
-        ci -= 1;
-        setText(w.slice(0, ci));
-        if (ci === 0) { del = false; wi = (wi + 1) % words.length; }
-        t = setTimeout(tick, 28);
-      } else {
-        const nw = words[wi];
-        ci += 1;
-        setText(nw.slice(0, ci));
-        if (ci === nw.length) { del = true; t = setTimeout(tick, 2400); return; }
-        t = setTimeout(tick, 55);
-      }
-    };
-    t = setTimeout(tick, 3200);
-    return () => clearTimeout(t);
-  }, [words]);
-  return text;
-}
-
-// ─────────────────────────────────────────────
-//  HERO CANVAS : un bus d'événements vivant
-// ─────────────────────────────────────────────
-
-const NODES = [
-  { id: "api",   label: "REST API",   x: 0.60, y: 0.22 },
-  { id: "grpc",  label: "gRPC",       x: 0.84, y: 0.16 },
-  { id: "mq",    label: "RabbitMQ",   x: 0.73, y: 0.46 },
-  { id: "alarm", label: "Docker",     x: 0.93, y: 0.42 },
-  { id: "iot",   label: "Spring Boot",x: 0.56, y: 0.66 },
-  { id: "k8s",   label: "Kubernetes", x: 0.82, y: 0.74 },
-  { id: "db",    label: "MongoDB",    x: 0.66, y: 0.90 },
-  { id: "can",   label: "React",      x: 0.96, y: 0.88 },
-];
-const EDGES = [
-  ["api", "mq"], ["grpc", "mq"], ["mq", "alarm"], ["iot", "mq"], ["mq", "k8s"],
-  ["api", "grpc"], ["k8s", "db"], ["iot", "db"], ["k8s", "can"], ["alarm", "k8s"],
-];
-const PACKET_COLORS = ["#818cf8", "#a78bfa", "#22d3ee", "#34d399"];
-
-function HeroCanvas() {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas.getContext("2d");
-    const reduced = prefersReducedMotion();
-    let w = 0, h = 0, dpr = 1, raf, running = true;
-    const mouse = { x: -9999, y: -9999, px: 0, py: 0 };
-    const packets = [];
-    const dust = Array.from({ length: 60 }, () => ({
-      x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + 0.3,
-      vx: (Math.random() - 0.5) * 0.00012, vy: -Math.random() * 0.00018 - 0.00004,
-      a: Math.random() * 0.5 + 0.15,
-    }));
-    let lastSpawn = 0;
-
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = canvas.getBoundingClientRect();
-      w = r.width; h = r.height;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    const pos = (n) => {
-      const mobile = w < 900;
-      const nx = mobile ? ((n.x - 0.56) / 0.4) * 0.8 + 0.1 : n.x;
-      const ny = mobile ? 0.08 + n.y * 0.86 : n.y;
-      return { x: nx * w + mouse.px * (n.y - 0.5) * 18, y: ny * h + mouse.py * (n.x - 0.5) * 18 };
-    };
-    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
-
-    const spawn = () => {
-      const [a, b] = EDGES[(Math.random() * EDGES.length) | 0];
-      const fwd = Math.random() > 0.35;
-      packets.push({
-        from: fwd ? a : b, to: fwd ? b : a, t: 0,
-        speed: 0.004 + Math.random() * 0.006,
-        color: PACKET_COLORS[(Math.random() * PACKET_COLORS.length) | 0],
-      });
-    };
-
-    const draw = (now) => {
-      ctx.clearRect(0, 0, w, h);
-      mouse.px += ((mouse.x / (w || 1) - 0.5) - mouse.px) * 0.05;
-      mouse.py += ((mouse.y / (h || 1) - 0.5) - mouse.py) * 0.05;
-      if (mouse.x < -1000) { mouse.px *= 0.95; mouse.py *= 0.95; }
-
-      // poussière
-      for (const d of dust) {
-        if (!reduced) { d.x += d.vx; d.y += d.vy; if (d.y < -0.02) { d.y = 1.02; d.x = Math.random(); } }
-        ctx.fillStyle = `rgba(165,180,252,${d.a * 0.6})`;
-        ctx.beginPath(); ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // liens
-      for (const [a, b] of EDGES) {
-        const p = pos(byId[a]), q = pos(byId[b]);
-        const g = ctx.createLinearGradient(p.x, p.y, q.x, q.y);
-        g.addColorStop(0, "rgba(99,102,241,.28)");
-        g.addColorStop(1, "rgba(34,211,238,.18)");
-        ctx.strokeStyle = g; ctx.lineWidth = 1;
-        ctx.setLineDash([3, 6]);
-        ctx.lineDashOffset = reduced ? 0 : -now / 60;
-        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      // paquets (événements)
-      if (!reduced && now - lastSpawn > 260 && packets.length < 26) { spawn(); lastSpawn = now; }
-      for (let i = packets.length - 1; i >= 0; i--) {
-        const k = packets[i];
-        k.t += k.speed;
-        if (k.t >= 1) { packets.splice(i, 1); continue; }
-        const p = pos(byId[k.from]), q = pos(byId[k.to]);
-        const x = p.x + (q.x - p.x) * k.t, y = p.y + (q.y - p.y) * k.t;
-        const tx = p.x + (q.x - p.x) * Math.max(0, k.t - 0.08), ty = p.y + (q.y - p.y) * Math.max(0, k.t - 0.08);
-        const tg = ctx.createLinearGradient(tx, ty, x, y);
-        tg.addColorStop(0, "transparent"); tg.addColorStop(1, k.color);
-        ctx.strokeStyle = tg; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-        ctx.shadowColor = k.color; ctx.shadowBlur = 14;
-        ctx.fillStyle = k.color;
-        ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-
-      // nœuds
-      const light = document.documentElement.getAttribute("data-theme") === "light";
-      ctx.font = "500 11px 'JetBrains Mono', monospace";
-      ctx.textBaseline = "middle";
-      for (const n of NODES) {
-        const p = pos(n);
-        if (w < 900) {
-          // Sur mobile : simples points lumineux, pas d'étiquettes sur le texte
-          ctx.shadowColor = "rgba(99,102,241,.9)"; ctx.shadowBlur = 12;
-          ctx.fillStyle = "rgba(129,140,248,.9)";
-          ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.shadowBlur = 0;
-          continue;
-        }
-        const dist = Math.hypot(mouse.x - p.x, mouse.y - p.y);
-        const hot = Math.max(0, 1 - dist / 180);
-        const pulse = reduced ? 0 : (Math.sin(now / 700 + n.x * 10) + 1) / 2;
-        const tw = ctx.measureText(n.label).width;
-        const bw = tw + 26, bh = 26;
-        const bx = p.x - bw / 2, by = p.y - bh / 2;
-
-        ctx.shadowColor = light ? "rgba(99,102,241,.35)" : "rgba(99,102,241,.9)";
-        ctx.shadowBlur = 10 + hot * 24 + pulse * 6;
-        ctx.fillStyle = light ? "rgba(255,255,255,.92)" : "rgba(10,16,32,.82)";
-        ctx.strokeStyle = `rgba(129,140,248,${0.35 + hot * 0.6})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = `rgba(52,211,153,${0.6 + pulse * 0.4})`;
-        ctx.beginPath(); ctx.arc(bx + 10, p.y, 2.6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = light ? `rgba(30,27,75,${0.75 + hot * 0.25})` : `rgba(226,232,240,${0.72 + hot * 0.28})`;
-        ctx.fillText(n.label, bx + 18, p.y + 0.5);
-      }
-
-      if (running && !reduced) raf = requestAnimationFrame(draw);
-    };
-
-    const onMove = (e) => {
-      const r = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
-    };
-    const onLeave = () => { mouse.x = -9999; mouse.y = -9999; };
-
-    // Pause quand le hero n'est plus visible (économie CPU / batterie)
-    const vis = new IntersectionObserver(([e]) => {
-      const was = running;
-      running = e.isIntersecting;
-      if (running && !was && !reduced) raf = requestAnimationFrame(draw);
-    });
-
-    resize();
-    vis.observe(canvas);
-    window.addEventListener("resize", resize);
-    window.addEventListener("mousemove", onMove, { passive: true });
-    document.addEventListener("mouseleave", onLeave);
-    raf = requestAnimationFrame(draw);
-
-    return () => {
-      running = false;
-      cancelAnimationFrame(raf);
-      vis.disconnect();
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
-
-  return <canvas ref={ref} className="hero-canvas" aria-hidden="true" />;
-}
-
-// ─────────────────────────────────────────────
-//  PAGE
-// ─────────────────────────────────────────────
-
+/** Page unique : langue, navigation entre sections et effets globaux de défilement. */
 export default function Portfolio() {
-  const [active, setActive] = useState("hero");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [lang, setLang] = useState(readInitialLang);
+  const [activeSection, setActiveSection] = useState("hero");
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const progressRef = useRef(null);
-  const tlRef = useRef(null);
   const glowRef = useRef(null);
-  const [lang, setLang] = useState(() => {
-    try {
-      const saved = localStorage.getItem("lang");
-      if (saved === "fr" || saved === "en") return saved;
-    } catch { /* ignoré */ }
-    const nav = typeof navigator !== "undefined" ? (navigator.language || "fr") : "fr";
-    return nav.toLowerCase().startsWith("fr") ? "fr" : "en";
-  });
-  const c = CONTENT[lang];
-  const ui = c.ui;
-  const role = useTypewriter(c.roles);
+  const content = CONTENT[lang];
 
   useReveal(lang);
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = c.meta.title;
-  }, [lang, c]);
+    document.title = content.meta.title;
+  }, [lang, content]);
 
   const toggleLang = () => {
     const next = lang === "fr" ? "en" : "fr";
     setLang(next);
-    try { localStorage.setItem("lang", next); } catch { /* ignoré */ }
+    try { localStorage.setItem("lang", next); } catch { /* stockage indisponible */ }
   };
 
-  // Barre de progression, ombre de la nav, ligne de la timeline
+  // Barre de progression et ombre de la nav
   useEffect(() => {
     let ticking = false;
     const update = () => {
       ticking = false;
-      const tot = document.documentElement.scrollHeight - window.innerHeight;
-      const p = tot > 0 ? window.scrollY / tot : 0;
-      if (progressRef.current) progressRef.current.style.transform = `scaleX(${p})`;
-      setScrolled(window.scrollY > 24);
-      const tl = tlRef.current;
-      if (tl) {
-        const r = tl.getBoundingClientRect();
-        const fill = Math.min(1, Math.max(0, (window.innerHeight * 0.6 - r.top) / r.height));
-        tl.style.setProperty("--fill", fill.toFixed(3));
-      }
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = total > 0 ? window.scrollY / total : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
+      setIsScrolled(window.scrollY > 24);
     };
     const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
     update();
@@ -373,10 +65,10 @@ export default function Portfolio() {
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
   }, []);
 
-  // Section active
+  // Section active dans la nav
   useEffect(() => {
     const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) setActive(e.target.id); }),
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) setActiveSection(e.target.id); }),
       { rootMargin: "-45% 0px -50% 0px" }
     );
     SECTIONS.forEach((s) => { const el = document.getElementById(s); if (el) obs.observe(el); });
@@ -400,328 +92,31 @@ export default function Portfolio() {
 
   const goto = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    setMenuOpen(false);
+    setIsMenuOpen(false);
   };
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT.email);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.location.href = `mailto:${CONTACT.email}`;
-    }
-  };
-
-  const name = "Mor Talla";
 
   return (
     <>
-      <a className="skip" href="#about">{ui.skip}</a>
+      <a className="skip" href="#about">{content.ui.skip}</a>
       <div className="noise" aria-hidden="true" />
       <div className="cursor-glow" ref={glowRef} aria-hidden="true" />
       <div className="progress" ref={progressRef} aria-hidden="true" />
 
-      {/* ── Navigation ── */}
-      <header className={`topnav${scrolled ? " scrolled" : ""}`}>
-        <div className="nav-wrap">
-          <button className="nav-logo" onClick={() => goto("hero")} aria-label={ui.backTop}>
-            <span className="logo-mark">MT</span>
-            <span className="logo-text">mor<em>.</em>talla</span>
-          </button>
-          <nav className={`nav-list${menuOpen ? " open" : ""}`} aria-label={ui.mainNav}>
-            {SECTIONS.filter((s) => s !== "hero").map((s) => (
-              <button key={s} className={`nav-btn${active === s ? " active" : ""}`} onClick={() => goto(s)}>
-                {c.nav[s]}
-              </button>
-            ))}
-          </nav>
-          <div className="nav-actions">
-            <button className="icon-btn lang-btn" onClick={toggleLang} aria-label={ui.langLabel}>
-              {ui.lang}
-            </button>
-            <a className="nav-cv" href={CV_URL} download={CV_NAME}>
-              <Icon name="download" size={15} /> CV
-            </a>
-            <button className={`burger${menuOpen ? " open" : ""}`} onClick={() => setMenuOpen((o) => !o)}
-              aria-label={ui.menu} aria-expanded={menuOpen}>
-              <span /><span />
-            </button>
-          </div>
-        </div>
-      </header>
+      <SiteNav content={content} activeSection={activeSection} isScrolled={isScrolled} isMenuOpen={isMenuOpen}
+        onToggleMenu={() => setIsMenuOpen((open) => !open)} onToggleLang={toggleLang} goto={goto} />
 
       <main>
-        {/* ── HERO ── */}
-        <section id="hero" className="hero">
-          <div className="hero-bg" aria-hidden="true">
-            <img src="/media/hero-network.webp" alt="" className="hero-img" fetchpriority="high" />
-            <div className="hero-grid" />
-            <div className="hero-fade" />
-          </div>
-          <HeroCanvas />
-
-          <div className="hero-inner">
-            <div className="hero-copy">
-              <div className="hero-chip hero-in" style={{ "--d": "0ms" }}>
-                <span className="pulse-dot" />
-                {ui.chip}
-              </div>
-
-              <h1 className="hero-name" aria-label={name}>
-                {name.split("").map((ch, i) => (
-                  <span key={i} className="char" style={{ "--i": i, "--p": `${(i / (name.length - 1)) * 100}%`, "--n": name.length }} aria-hidden="true">{ch === " " ? " " : ch}</span>
-                ))}
-              </h1>
-
-              <div className="hero-role hero-in" style={{ "--d": "650ms" }}>
-                <span className="role-prompt">&gt;</span>
-                <span>{role}</span>
-                <span className="caret" />
-              </div>
-
-
-              <div className="hero-ctas hero-in" style={{ "--d": "950ms" }}>
-                <button className="btn btn-primary" onClick={() => goto("projects")} onMouseMove={magnet} onMouseLeave={unmagnet}>
-                  {ui.seeProjects} <Icon name="arrow" size={17} />
-                </button>
-                <a className="btn btn-ghost" href={CV_URL} download={CV_NAME} onMouseMove={magnet} onMouseLeave={unmagnet}>
-                  <Icon name="download" size={17} /> {ui.downloadCv}
-                </a>
-                <button className="btn btn-link" onClick={() => goto("contact")}>{ui.contactMe}</button>
-              </div>
-            </div>
-
-            <div className="hero-photo hero-in" style={{ "--d": "400ms" }}>
-              <div className="photo-ring" />
-              <div className="photo-frame">
-                <img src="/avatar.webp" alt={ui.portraitAlt} width="800" height="1067" />
-              </div>
-              <div className="orbit-badge ob-1"><span className="pulse-dot" /> {ui.badges[0]}</div>
-              <div className="orbit-badge ob-2">{ui.badges[1]}</div>
-              <div className="orbit-badge ob-3">{ui.badges[2]}</div>
-            </div>
-          </div>
-
-          <button className="scroll-hint" onClick={() => goto("about")} aria-label={ui.scrollHint}>
-            <span className="mouse"><span /></span>
-          </button>
-        </section>
-
-        {/* ── PROFIL ── */}
-        <section id="about" className="wrap">
-          <SectionHead h={c.heads.about} />
-          <div className="about-grid">
-            <div className="about-text" data-reveal>
-              {c.about.map((t, i) => <p key={i}><Rich text={t} /></p>)}
-              <div className="chips">
-                <span className="chip"><Icon name="pin" size={15} /> {c.location}</span>
-                {c.assets.map((a, i) => (
-                  <span className="chip" key={i}><b>{a.label}</b>{a.value}</span>
-                ))}
-              </div>
-            </div>
-
-            <div className="terminal" data-reveal style={{ "--d": "120ms" }} onMouseMove={spotlight}>
-              <div className="term-bar">
-                <span className="tb-dot r" /><span className="tb-dot y" /><span className="tb-dot g" />
-                <span className="term-title">~/mor-talla — profile.yaml</span>
-              </div>
-              <pre className="term-body">
-<span className="c-mute"># profile.yaml</span>{"\n"}
-<span className="c-key">name</span>: <span className="c-str">Mor Talla</span>{"\n"}
-{c.terminal.map(([k, v, ok], i) => (
-  <span key={k}>
-    <span className="c-key">{k}</span>:{Array.isArray(v)
-      ? v.map((x) => <span key={x}>{"\n"}{"  "}- <span className="c-str">{x}</span></span>)
-      : <> <span className={ok ? "c-ok" : "c-str"}>{v}</span></>}
-    {i === c.terminal.length - 1 ? <> <span className="term-caret" /></> : "\n"}
-  </span>
-))}
-              </pre>
-            </div>
-          </div>
-        </section>
-
-        {/* ── EXPERTISE ── */}
-        <section id="expertise" className="wrap">
-          <SectionHead h={c.heads.expertise} />
-          <div className="pillars">
-            {c.pillars.map((p, i) => (
-              <article className="pillar spot" key={p.id} data-reveal style={{ "--d": `${i * 110}ms`, "--a": p.accent }}
-                onMouseMove={spotlight}>
-                <div className="pillar-icon"><Icon name={p.icon} size={24} /></div>
-                <h3>{p.title}</h3>
-                <p>{p.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* ── EXPÉRIENCES ── */}
-        <section id="experience" className="wrap">
-          <SectionHead h={c.heads.experience} />
-          <div className="tl" ref={tlRef}>
-            <div className="tl-line" aria-hidden="true"><div className="tl-line-fill" /></div>
-            {c.experiences.map((exp, i) => (
-              <article className="tl-row" key={i} data-reveal style={{ "--d": "0ms" }}>
-                <div className="tl-dot" aria-hidden="true" />
-                <div className="tl-meta">
-                  <span className="tl-period">{exp.period}</span>
-                  <span className="tl-loc"><Icon name="pin" size={13} /> {exp.location}</span>
-                </div>
-                <div className="tl-card spot" onMouseMove={spotlight}>
-                  <div className="tl-company">{exp.company}</div>
-                  {exp.roles.map((r, j) => (
-                    <div className="tl-role-block" key={j}>
-                      <h3 className="tl-role">{r.role}</h3>
-                      {r.period && <div className="tl-role-period">{r.period}</div>}
-                      <ul className="bullets">
-                        {r.tasks.map((t, k) => <li key={k}><Rich text={t} /></li>)}
-                      </ul>
-                      <div className="tags">{r.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* ── PROJETS ── */}
-        <section id="projects" className="wrap">
-          <SectionHead h={c.heads.projects} />
-          {[
-            [ui.recentTitle, c.recentProjects, ui.visitSite, 0],
-            [ui.academicTitle, c.featuredProjects, ui.seePrototype, c.recentProjects.length],
-          ].map(([heading, list, linkLabel, offset], gi) => (
-          <div className="proj-group" key={gi}>
-          <h3 className="sub-head" data-reveal>{heading}</h3>
-          <div className="featured">
-            {list.map((p, i) => (
-              <article className={`feat${i % 2 ? " rev" : ""}`} key={i} data-reveal style={{ "--a": p.accent }}>
-                <div className="feat-media" onMouseMove={tilt} onMouseLeave={untilt}>
-                  {p.visual ? <ProjectVisual kind={p.visual} lang={lang} /> : <img src={p.image} alt="" loading="lazy" />}
-                  <div className="feat-media-shade" />
-                  <span className="feat-index">{String(offset + i + 1).padStart(2, "0")}</span>
-                </div>
-                <div className="feat-body">
-                  <div className="feat-type">{p.type} <span>·</span> {p.role}</div>
-                  <h3 className="feat-title">{p.title}</h3>
-                  <ul className="bullets">
-                    {p.tasks.map((t, j) => <li key={j}><Rich text={t} /></li>)}
-                  </ul>
-                  <div className="tags">{p.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-                  {p.link && (
-                    <a className="feat-link" href={p.link} target="_blank" rel="noreferrer">
-                      {linkLabel} <Icon name="external" size={15} />
-                    </a>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-          </div>
-          ))}
-
-          <h3 className="sub-head" data-reveal>{ui.otherProjects}</h3>
-          <div className="mini-grid">
-            {c.otherProjects.map((p, i) => (
-              <article className="mini spot" key={i} data-reveal style={{ "--d": `${i * 90}ms`, "--a": p.accent }}
-                onMouseMove={spotlight}>
-                <div className="mini-top">
-                  <span className="mini-type">{p.type}</span>
-                  {p.inProgress && <span className="wip">{ui.inProgress}</span>}
-                </div>
-                <h4>{p.title}</h4>
-                <p>{p.text}</p>
-                <div className="tags">{p.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* ── STACK ── */}
-        <section id="skills" className="wrap">
-          <SectionHead h={c.heads.skills} />
-          <div className="skill-grid">
-            {c.skillGroups.map((g, i) => (
-              <div className="skill-card spot" key={i} data-reveal style={{ "--d": `${i * 80}ms`, "--a": g.color }}
-                onMouseMove={spotlight}>
-                <div className="skill-head"><span className="skill-dot" />{g.name}</div>
-                <div className="tags">{g.items.map((s) => <span className="tag" key={s}>{s}</span>)}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── FORMATION ── */}
-        <section id="education" className="wrap">
-          <SectionHead h={c.heads.education} />
-          <div className="edu-grid">
-            {c.education.map((e, i) => (
-              <article className="edu spot" key={i} data-reveal style={{ "--d": `${i * 120}ms`, "--a": e.accent }}
-                onMouseMove={spotlight}>
-                <div className="edu-top">
-                  <div className="edu-logo">{e.logo}</div>
-                  <span className="edu-period">{e.period}</span>
-                </div>
-                <div className="edu-school">
-                  {e.link ? <a href={e.link} target="_blank" rel="noreferrer">{e.school}</a> : e.school}
-                </div>
-                <div className="edu-degree">{e.degree}</div>
-                <div className="edu-spec">{e.specialty}</div>
-                <ul className="bullets">
-                  {e.items.map((t, j) => <li key={j}><Rich text={t} /></li>)}
-                </ul>
-                {e.link && (
-                  <a className="edu-link" href={e.link} target="_blank" rel="noreferrer">
-                    {ui.seeProgram} <Icon name="external" size={14} />
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* ── CONTACT ── */}
-        <section id="contact" className="wrap">
-          <div className="contact" data-reveal onMouseMove={spotlight}>
-            <span className="sec-label">{c.heads.contact[0]} · {c.heads.contact[1]}</span>
-            <h2 className="contact-title">
-              {c.contactTitle[0]} <span className="grad">{c.contactTitle[1]}</span>
-            </h2>
-            <p className="contact-sub">{ui.contactSub}</p>
-            <div className="contact-mail">
-              <a href={`mailto:${CONTACT.email}`} className="mail-big">{CONTACT.email}</a>
-              <button className="copy-btn" onClick={copyEmail} aria-label={ui.copyLabel}>
-                <Icon name={copied ? "check" : "copy"} size={16} /> {copied ? ui.copied : ui.copy}
-              </button>
-            </div>
-            <div className="contact-links">
-              <a className="c-link" href={CONTACT.linkedin} target="_blank" rel="noreferrer"><Icon name="linkedin" size={18} /> LinkedIn</a>
-              <a className="c-link" href={CONTACT.github} target="_blank" rel="noreferrer"><Icon name="github" size={18} /> GitHub</a>
-              <a className="c-link" href={`tel:${CONTACT.phone}`}><Icon name="phone" size={18} /> {CONTACT.phoneLabel}</a>
-              <a className="c-link strong" href={CV_URL} download={CV_NAME}><Icon name="download" size={18} /> {ui.cvPdf}</a>
-            </div>
-          </div>
-        </section>
+        <HeroSection content={content} goto={goto} />
+        <AboutSection content={content} />
+        <ExpertiseSection content={content} />
+        <ExperienceSection content={content} />
+        <ProjectsSection content={content} lang={lang} />
+        <SkillsSection content={content} />
+        <EducationSection content={content} />
+        <ContactSection content={content} />
       </main>
 
-      <footer className="footer">
-        <span>© {new Date().getFullYear()} <b>Mor Talla</b></span>
-        <span className="footer-mid">{ui.footer}</span>
-        <button className="footer-top" onClick={() => goto("hero")}>{ui.backTopBtn}</button>
-      </footer>
+      <SiteFooter content={content} goto={goto} />
     </>
-  );
-}
-
-function SectionHead({ h: [n, label, title] }) {
-  return (
-    <div className="sec-head" data-reveal>
-      <span className="sec-label">{n} · {label}</span>
-      <h2 className="sec-title">{title}</h2>
-    </div>
   );
 }
